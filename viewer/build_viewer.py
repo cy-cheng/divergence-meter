@@ -24,7 +24,9 @@ def r2(pts):
 
 def main() -> None:
     data = json.loads((ROOT / "build" / "variants.json").read_text())
-    out = {"stack_order": data["stack_order"], "variants": []}
+    case_json = ROOT / "build" / "case.json"
+    out = {"stack_order": data["stack_order"], "variants": [],
+           "case": json.loads(case_json.read_text()) if case_json.exists() else None}
     for v in data["variants"]:
         d = v["derived"]
         glyphs = {}

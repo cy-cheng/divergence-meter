@@ -158,6 +158,7 @@ VARIANTS = [
         panel_gap=0.5,
         led=SK6812MINI_E,
         pcb_d=31.0,
+        base_h_below=4.8,  # printed tube cap sits in a 1 mm recess of the case lid (cad/case.py)
         recommended=True,
     ),
     Variant(

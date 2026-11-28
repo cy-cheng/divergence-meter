@@ -367,10 +367,12 @@ function buildMeter() {
   M.sleeve.alphaMap.repeat.set((Math.PI * 2 * rs) / 1.6, hs / (1.6 * Math.sqrt(3)));
   const zc = (z.digit_bot + z.digit_top) / 2;
 
-  // base box (placeholder case: to be designed — laser-cut or printed)
-  const boxD = d.base_od + 28, boxH = 42;
-  const box = new THREE.Mesh(keep(new THREE.BoxGeometry(d.meter_len, boxH, boxD)), M.box);
-  box.position.set(0, z.base_bot - boxH / 2, 0);
+  // base box: the real printed case for the nixie build (cad/case.py), a placeholder for the others
+  const C = v.id === "nixie" && DATA.case ? DATA.case : null;
+  const boxL = C ? C.outer[0] : d.meter_len, boxD = C ? C.outer[1] : d.base_od + 28;
+  const boxTop = C ? C.z.lid_top : z.base_bot, boxH = C ? C.z.lid_top - C.z.case_bottom : 42;
+  const box = new THREE.Mesh(keep(new THREE.BoxGeometry(boxL, boxH, boxD)), M.box);
+  box.position.set(0, boxTop - boxH / 2, 0);
   box.userData.base = box.position.y;
   meter.add(box);
 

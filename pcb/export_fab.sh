@@ -4,7 +4,8 @@
 set -euo pipefail
 V=${1:-nixie}
 cd "$(dirname "$0")/$V"
-for B in panel3x3 tube; do
+for B in panel3x3 tube base; do
+  [ -f "$B.kicad_pcb" ] || continue
   OUT=fab/$B
   rm -rf "$OUT"; mkdir -p "$OUT"
   kicad-cli pcb export gerbers --no-x2 --subtract-soldermask \

@@ -123,6 +123,9 @@ pcb/gen_tube_board.py  KiCad 10 board: placement, nets, hand-written routing, pa
 pcb/nixie/tube.kicad_pcb              single tube board (open in KiCad)
 pcb/nixie/panel3x3.kicad_pcb          9 boards, 97 × 97 mm, mouse bites
 pcb/nixie/fab/*-gerbers.zip           upload to JLCPCB
+pcb/gen_base_board.py  KiCad base board the 8 tubes plug into (ESP32, shifter, sockets, button)
+pcb/nixie/base.kicad_pcb              base board, 340 × 44 mm, DRC-clean
+cad/case.py            3D-printable case -> case/stl/ (tray + lid in halves, tube cap ×8)
 pcb/divergence.pretty/                project footprints (MINI-E reverse mount, 0805, header)
 pcb/export_fab.sh                     regenerate gerbers + drill
 firmware/divergence_meter/            ESP32-C3 + FastLED draft; tube_map.h is generated
@@ -137,7 +140,10 @@ Regenerate everything after changing a number:
 uv run cad/variants.py          # sizes + checks
 uv run cad/laser.py             # SVG/DXF
 python3 pcb/gen_tube_board.py --variant nixie   # system python: needs KiCad's pcbnew
+python3 pcb/gen_base_board.py --variant nixie
 ./pcb/export_fab.sh nixie
+uv run cad/case.py              # STL
+uv run cad/pictorial.py && uv run cad/wiring.py
 uv run viewer/build_viewer.py
 ```
 
@@ -172,6 +178,27 @@ and pins pointing down into the socket. Pin 1 (square) is DI.
 **Base:** each tube plugs into a 4-pin socket. Wire 5 V and GND to every socket and DO→DI
 from socket to socket. The case can be laser-cut or 3D-printed; that's still to design.
 
+### Base board and printed case
+
+| | |
+|---|---|
+| ![case](docs/img/case_assembled.png) | ![tube cap](docs/img/case_cap.png) |
+| Printed case: tray + lid, each split in two halves (~173 × 51 mm, any printer) | Tube cap (print 8): PCB ledge, pockets for the parts, keyed socket slot |
+
+* **Base board** (`pcb/nixie/base.kicad_pcb`, gerbers in `pcb/nixie/fab/base-gerbers.zip`), 340 × 44 mm:
+  the 8 sockets on top (39 mm apart), with the ESP32-C3 SuperMini soldered **underneath, parts side
+  down**, its USB-C at the left edge. Trim the module's pins flush on the top side. Also on the board:
+  74AHCT1G125 + 330 Ω + 100 nF, a 1000 µF cap (underneath), a 6×6 × 9.5 mm tactile switch
+  (the mode button, poking through the lid) and a header for an optional DS3231. Copper fills
+  carry 5 V and GND, so there are no wires.
+* **Before ordering:** check the SuperMini's row spacing with calipers. The footprint assumes
+  15.24 mm, the breadboard standard.
+* **Case** (`case/stl/`): `tray_left/right`, `lid_left/right` (already flipped top-face-down
+  for printing) and `tube_cap` ×8. 8 × M3 × 20 countersunk screws go lid → base board → tray
+  standoffs, so the board holds the two halves together. Each tube plugs straight into its
+  socket, which rises through the lid into the cap. The glass sits in the cap's bore on top of
+  the tube PCB; fix it with a few dabs of clear silicone.
+
 ## 5. Parts for one meter (nixie)
 
 | Part | Qty | Notes |
@@ -183,6 +210,9 @@ from socket to socket. The case can be laser-cut or 3D-printed; that's still to 
 | Tube PCB panel | 1 order | JLCPCB, 5 panels = 45 boards |
 | 0805 10 µF + 100 nF | 8 + 8 | hand-solder footprints |
 | 1×4 pin header + female socket | 8 + 8 | |
+| Base board | 1 order | JLCPCB, 5 pcs |
+| 6×6 tactile switch, 9.5 mm tall | 1 | mode button |
+| M3 × 20 countersunk screws | 8 | lid → base board → tray |
 | ESP32-C3 SuperMini | 1 | |
 | 74AHCT1G125 (SOT-23-5) + 100 nF | 1 + 1 | 3.3 V → 5 V data |
 | 330 Ω 0805, 1000 µF / 10 V | 1 + 1 | data series R, bulk cap |
@@ -192,21 +222,44 @@ from socket to socket. The case can be laser-cut or 3D-printed; that's still to 
 Typical draw is under 0.3 A: one panel lit per tube, orange. All 88 LEDs at full white
 would draw about 3.2 A.
 
-## 6. Status and next steps
+## 6. Cost
+
+Laser cutting and 3D printing are counted as free. These are averages; check the live JLCPCB / LCSC quotes.
+
+| | You solder the LEDs | JLCPCB solders the LEDs |
+|---|---|---|
+| Tube boards (5 panels = 45 boards) | NT$130 | NT$130 |
+| Base board (5 pcs) | NT$480 | NT$480 |
+| JLCPCB shipping to Taiwan (one box) | NT$385 | NT$385 |
+| 100 × SK6812MINI-E + LCSC shipping | NT$510 | included in assembly |
+| JLCPCB assembly of 2 panels (18 boards) incl. LEDs, + panel rails | | NT$1,025 |
+| ESP32-C3 SuperMini | NT$130 | NT$130 |
+| Shifter, resistor, capacitors, switch | NT$65 | NT$65 |
+| Sockets, headers, M3 screws, feet | NT$120 | NT$120 |
+| 10 glass tubes + shipping | NT$365 | NT$365 |
+| **Total** | **≈ NT$2,200 (US$68)** | **≈ NT$2,700 (US$84)** |
+
+Acrylic sheet isn't included; add about NT$400 if your makerspace doesn't supply it. The order
+leaves boards for 4 more meters, which cost about NT$1,000 each (LEDs, tubes, ESP32, small parts).
+
+## 7. Status and next steps
 
 - [x] Sizes for 3 variants, with fit checks
 - [x] Laser files (panels, masks, combs) for all 3
 - [x] Nixie tube PCB: placed, routed, DRC 0 violations / 0 unconnected; 3×3 panel + gerbers
-- [x] 3D viewer
+- [x] Base board: placed, routed, DRC 0 / 0; gerbers
+- [x] 3D-printable case (tray + lid halves, tube caps)
+- [x] 3D viewer, real-size wiring pictures
 - [x] Firmware draft (not yet compiled or flashed)
 - [ ] Buy 2–3 tubes; measure ID, wall and length; update `cad/variants.py`
 - [ ] Laser-cut one tube; tune engrave power; check the glow and crosstalk on an LED strip
 - [ ] Review the PCB in KiCad (LED orientation against the datasheet, fab drawing), then order
-- [ ] Base / case and a socket board (could join the PCB order)
+- [ ] Measure an ESP32-C3 SuperMini (row spacing) before ordering the base board
+- [ ] Test-print one tube cap and one lid half; check the socket height and tube fit
 - [ ] PCBs for Slim (2020 SMT) and Jar (2 columns): the generator currently routes the 3-column layout
 - [ ] Firmware: build, flash, web page for colour and modes
 
-## 7. Reference
+## 8. Reference
 
 Theo Long's video (2017, 4 min) shows the same architecture. Each tube is a round-top glass
 tube (~30 × 85 mm) with a dark perforated mesh sleeve, numerals glowing orange behind it,

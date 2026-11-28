@@ -306,7 +306,7 @@ def base_wiring() -> Pic:
     notes = ["Socket pins as seen from above, tube front toward you: DI · 5V · G · DO",
              "/OE (pin 1) to ground keeps the shifter always on",
              "Small arc = wires cross without connecting",
-             "Firmware: DATA_PIN 4; the BOOT button (GPIO9) cycles modes"]
+             "Mode button SW1 on the base board = GPIO9 (same as BOOT)"]
     for i, t in enumerate(notes):
         s.text(1150, yg + 60 + i * 24, t, "p-ts")
     return s

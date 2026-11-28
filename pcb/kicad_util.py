@@ -16,7 +16,7 @@ import pcbnew as P
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "cad"))
-import variants  # noqa: E402  (standard library only, so KiCad's python can import it)
+import variants  # noqa: E402, F401  (used by the generators as ku.variants; standard library only)
 
 MM = P.FromMM
 _ORIGIN = [100.0, 100.0]  # where design (0, 0) sits on the KiCad sheet

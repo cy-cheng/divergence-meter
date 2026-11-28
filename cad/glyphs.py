@@ -35,7 +35,6 @@ def _rot180(paths: list[list[Pt]]) -> list[list[Pt]]:
 
 def _two() -> list[list[Pt]]:
     top = arc(0.5, 0.735, 0.5, 0.265, 162, -28)
-    end = top[-1]
     return [top + [(0.0, 0.0), (1.0, 0.0)]]
 
 

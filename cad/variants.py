@@ -203,7 +203,6 @@ def derive(v: Variant) -> dict:
     n = len(STACK_ORDER)
     led = v.led
     tube_id = v.tube_od - 2 * v.tube_wall
-    r_in = tube_id / 2
     bore = v.stack_bore or tube_id
     r_clear = bore / 2 - v.clearance
     pitch = v.panel_t + v.panel_gap

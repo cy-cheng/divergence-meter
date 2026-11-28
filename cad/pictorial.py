@@ -26,8 +26,6 @@ import shutil
 import subprocess
 from pathlib import Path
 
-import variants
-
 ROOT = Path(__file__).resolve().parent.parent
 K = 9.0  # px per mm: boards, modules, through-hole parts
 KS = 36.0  # px per mm: the three chip-size SMD parts, drawn 4x so their pins can be labelled

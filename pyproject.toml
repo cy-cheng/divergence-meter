@@ -1,14 +1,9 @@
 [project]
-name = "divergence-meter-cad"
-version = "0.1.0"
-description = "Parametric generators for the edge-lit acrylic divergence meter (laser files, sizes, viewer data)"
+name = "divergence-meter"
+version = "0.2.0"
+description = "Generators for an edge-lit acrylic divergence meter: laser files, printed case, wiring pictures, 3D viewer"
 requires-python = ">=3.11"
-dependencies = [
-    "shapely>=2.0",
-    "ezdxf>=1.3",
-    "pillow>=10",
-    "manifold3d>=3.5.5",
-]
+dependencies = ["shapely>=2.0", "ezdxf>=1.3", "pillow>=10", "manifold3d>=3.0", "numpy>=1.26"]
 
 [tool.uv]
 package = false

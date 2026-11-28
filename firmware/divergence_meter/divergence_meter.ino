@@ -1,11 +1,13 @@
-// Divergence meter firmware: DRAFT, not yet run on hardware.
+// Divergence meter firmware. DRAFT: it has not been compiled or run on hardware yet.
 //
 // Board : ESP32-C3 SuperMini (Arduino core for ESP32 >= 3.x)
 // Libs  : FastLED (>= 3.7)
-// Wiring: GPIO DATA_PIN -> 74AHCT1G125 (3.3 V -> 5 V) -> 330 R -> tube 1 DI.
-//         Tube n DO -> tube n+1 DI (in the base). 5 V + GND to every socket, 1000 uF at the input.
+// Wiring: all on the base board (pcb/base.kicad_pcb, picture in docs/img/wiring_base.png).
+//         GPIO4 -> 74AHCT1G125 -> 330 R -> tube 1 DI, then DO -> DI from tube to tube.
+//         GPIO9 = MODE button (the same pin as the module's BOOT button).
+//         GPIO5 / GPIO6 = SDA / SCL on the clock header (not used by this sketch yet).
 //
-// Modes (BOOT button cycles): WORLDLINE (random "x.xxxxxx", re-rolls every few minutes),
+// Modes (MODE button cycles): WORLDLINE (random "x.xxxxxx", re-rolls every few minutes),
 //                             CLOCK (HH.MM.SS from NTP), FIXED (1.048596).
 #include <FastLED.h>
 #include <WiFi.h>
@@ -19,9 +21,9 @@
 
 constexpr uint8_t NUM_TUBES = 8;
 constexpr uint8_t DATA_PIN = 4;
-constexpr uint8_t BUTTON_PIN = 9;  // BOOT button on the SuperMini
+constexpr uint8_t BUTTON_PIN = 9;  // MODE button on the base board (= BOOT on the module)
 constexpr uint16_t NUM_LEDS = NUM_TUBES * LEDS_PER_TUBE;
-constexpr uint32_t MAX_MILLIAMPS = 1500;
+constexpr uint32_t MAX_MILLIAMPS = 1000;  // everything is fed through the module's USB-C: stay well under its limit
 const char *TZ_INFO = "CST-8";  // Taiwan
 
 CRGB leds[NUM_LEDS];

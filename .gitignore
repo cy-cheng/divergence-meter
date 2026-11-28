@@ -1,17 +1,15 @@
-# generated / local
+# scratch output (DRC reports, previews, files for the alternative container)
 build/
+
+# Python
 .venv/
 __pycache__/
 *.pyc
 
-# KiCad local state & reports
+# KiCad local state
 *.kicad_prl
 *-backups/
 fp-info-cache
-*.drc.json
-pcb/*/fab/*/
-pcb/*/*.dsn
-pcb/*/*.ses
 
-# firmware secrets
+# firmware secrets (copy secrets.example.h to secrets.h)
 firmware/**/secrets.h

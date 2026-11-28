@@ -1,0 +1,17 @@
+# generated / local
+build/
+.venv/
+__pycache__/
+*.pyc
+
+# KiCad local state & reports
+*.kicad_prl
+*-backups/
+fp-info-cache
+*.drc.json
+pcb/*/fab/*/
+pcb/*/*.dsn
+pcb/*/*.ses
+
+# firmware secrets
+firmware/**/secrets.h

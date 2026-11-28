@@ -1,0 +1,728 @@
+<title>Divergence Meter Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: full-height split — dark 3D bench on the left, instrument-style spec panel on the right
+   (stacks under the viewport on phones). Viewport stays dark in both themes: the glow needs it. */
+:root {
+  --bg: #eceeef;
+  --panel: #f7f8f8;
+  --ink: #16181a;
+  --muted: #5d636a;
+  --line: #d3d7da;
+  --chip: #e2e5e7;
+  --accent: #d4570a;
+  --accent-soft: rgba(212, 87, 10, 0.12);
+  --ok: #2c7a4b;
+  --bad: #b3261e;
+  --pcb: #2d4a36;
+  --w5: #d33a32;
+  --wd: #c27a00;
+  --wi: #3d7fd6;
+  --scene: #0a0a0b;
+  --hud: rgba(236, 232, 226, 0.86);
+  --f-display: "Chakra Petch", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e0f10; --panel: #141618; --ink: #e8e5e0; --muted: #9b968f; --line: #2a2d31;
+    --chip: #1e2124; --accent: #ff8a2b; --accent-soft: rgba(255, 138, 43, 0.14);
+    --ok: #5dbb7f; --bad: #ff7b6e; --pcb: #3f6b4d; --w5: #ff6b5e; --wd: #f0a530; --wi: #6aa7ff; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e0f10; --panel: #141618; --ink: #e8e5e0; --muted: #9b968f; --line: #2a2d31;
+  --chip: #1e2124; --accent: #ff8a2b; --accent-soft: rgba(255, 138, 43, 0.14);
+  --ok: #5dbb7f; --bad: #ff7b6e; --pcb: #3f6b4d; --w5: #ff6b5e; --wd: #f0a530; --wi: #6aa7ff; color-scheme: dark;
+}
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 14px; line-height: 1.45; }
+.app { display: grid; grid-template-columns: minmax(0, 1fr) 380px; height: 100%; }
+.stage { position: relative; background: var(--scene); min-height: 0; overflow: hidden; }
+#scene { display: block; width: 100%; height: 100%; touch-action: none; }
+.hud { position: absolute; left: 16px; top: 14px; color: var(--hud); font-family: var(--f-mono); font-size: 12px; line-height: 1.6; pointer-events: none; text-shadow: 0 1px 2px #000; }
+.hud b { font-family: var(--f-display); font-size: 15px; font-weight: 600; letter-spacing: 0.04em; color: #ffd2a8; }
+.hint { position: absolute; left: 16px; bottom: 12px; color: rgba(236, 232, 226, 0.5); font-size: 12px; pointer-events: none; }
+.cams { position: absolute; right: 14px; bottom: 12px; display: flex; gap: 6px; }
+.cams button { background: rgba(20, 20, 22, 0.78); color: #e9e2d8; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 6px; padding: 5px 10px; font: 500 12px var(--f-body); cursor: pointer; }
+.cams button:hover { border-color: #ff9a4a; }
+.views { position: absolute; top: 12px; right: 14px; z-index: 3; display: flex; gap: 2px; padding: 3px; background: rgba(20, 20, 22, 0.82); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 8px; }
+.views button { background: none; border: 0; color: #d6cfc4; padding: 5px 10px; border-radius: 6px; font: 500 12px var(--f-body); cursor: pointer; }
+.views button[aria-selected="true"] { background: #ff8a2b; color: #1b1206; }
+.diagram { position: absolute; inset: 0; z-index: 2; overflow: auto; background: var(--panel); padding-block: 58px 20px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.diagram svg { display: block; width: 100%; min-width: 1000px; height: auto; }
+.diagram .bg { fill: none; }
+.diagram .t { font: 13px var(--f-body); fill: var(--ink); }
+.diagram .ts { font: 10.5px var(--f-mono); fill: var(--muted); }
+.diagram .tb { font: 600 13px var(--f-body); fill: var(--ink); }
+.diagram .tl { font: 600 15px var(--f-display); fill: var(--ink); letter-spacing: 0.04em; }
+.diagram .tsym { font: 600 20px var(--f-mono); fill: var(--accent); }
+.diagram .box { fill: var(--chip); stroke: var(--muted); stroke-width: 1.2; }
+.diagram .opt { stroke-dasharray: 5 4; }
+.diagram .w5 { stroke: var(--w5); stroke-width: 2.2; fill: none; }
+.diagram .wg { stroke: var(--ink); stroke-width: 2.2; fill: none; }
+.diagram .wd { stroke: var(--wd); stroke-width: 2.2; fill: none; }
+.diagram .wi { stroke: var(--wi); stroke-width: 1.8; fill: none; }
+.diagram .wk { stroke: var(--muted); stroke-width: 1.6; fill: none; }
+.diagram .dot { fill: var(--ink); } .diagram .d5 { fill: var(--w5); }
+.diagram .pin { fill: var(--panel); stroke: var(--ink); stroke-width: 1.4; }
+.diagram .ah { fill: var(--wd); }
+.diagram .flag { fill: var(--accent-soft); stroke: var(--wd); stroke-width: 1.2; }
+.panel { background: var(--panel); border-left: 1px solid var(--line); overflow-y: auto; min-height: 0; }
+.panel-inner { padding-block: 18px 28px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 18px; }
+h1 { font-family: var(--f-display); font-weight: 600; font-size: 21px; letter-spacing: 0.02em; margin: 0; text-wrap: balance; }
+.sub { color: var(--muted); margin: 4px 0 0; font-size: 13px; }
+.group { display: flex; flex-direction: column; gap: 8px; }
+.label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted); font-weight: 600; }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.seg button { border: 1px solid var(--line); background: var(--chip); color: var(--ink); border-radius: 8px; padding: 8px 6px; cursor: pointer; text-align: left; font: 500 13px var(--f-body); display: flex; flex-direction: column; gap: 1px; }
+.seg button small { font-family: var(--f-mono); font-size: 11px; color: var(--muted); }
+.seg button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.seg button .rec { font-size: 10px; color: var(--accent); letter-spacing: 0.06em; text-transform: uppercase; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+input[type="text"] { font: 500 18px var(--f-mono); letter-spacing: 0.12em; width: 9.5em; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+.chip { border: 1px solid var(--line); background: var(--chip); color: var(--ink); border-radius: 999px; padding: 3px 10px; font: 500 12px var(--f-mono); cursor: pointer; }
+.chip[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.btn { border: 1px solid var(--accent); background: var(--accent); color: #fff; border-radius: 6px; padding: 7px 12px; font: 600 13px var(--f-body); cursor: pointer; }
+.toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
+.toggles label, .slider { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.slider input { flex: 1; min-width: 0; accent-color: var(--accent); }
+input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; }
+input[type="color"] { width: 38px; height: 28px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); padding: 2px; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); }
+.tabs button { background: none; border: none; border-bottom: 2px solid transparent; padding: 8px 10px; color: var(--muted); font: 600 13px var(--f-body); cursor: pointer; margin-bottom: -1px; }
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.spec { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); gap: 5px 10px; margin: 0; font-size: 13px; }
+.spec dt { color: var(--muted); }
+.spec dd { margin: 0; font-family: var(--f-mono); font-size: 12.5px; font-variant-numeric: tabular-nums; min-width: 0; overflow-wrap: anywhere; }
+.spec .h { grid-column: 1 / -1; margin-top: 8px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted); font-weight: 600; border-top: 1px solid var(--line); padding-top: 8px; }
+.ok { color: var(--ok); } .bad { color: var(--bad); }
+.note { font-size: 12.5px; color: var(--muted); margin: 0; }
+.drawing { width: 100%; overflow-x: auto; }
+.drawing svg { display: block; width: 100%; height: auto; max-width: 100%; }
+.chain { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; }
+.blk { border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; background: var(--chip); }
+.blk b { font-weight: 600; }
+.blk small { display: block; color: var(--muted); font-family: var(--f-mono); font-size: 11px; }
+.arrow { color: var(--muted); font-family: var(--f-mono); font-size: 11px; padding-left: 12px; }
+.tubes { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; }
+.tubes span { border: 1px solid var(--accent); color: var(--accent); border-radius: 4px; text-align: center; font: 500 11px var(--f-mono); padding: 3px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+td, th { text-align: left; padding: 5px 6px 5px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); font-weight: 600; }
+td.n { font-family: var(--f-mono); white-space: nowrap; }
+.tablewrap { overflow-x: auto; }
+@media (max-width: 860px) {
+  html, body { height: auto; }
+  .app { grid-template-columns: 1fr; height: auto; }
+  .stage { height: 58vh; min-height: 320px; }
+  .panel { border-left: none; border-top: 1px solid var(--line); overflow: visible; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<div class="app">
+  <div class="stage" id="stage">
+    <canvas id="scene" aria-label="3D view of the divergence meter prototype"></canvas>
+    <div class="hud" id="hud"></div>
+    <div class="views" role="tablist" aria-label="View">
+      <button type="button" role="tab" data-view="3d" aria-selected="true">3D model</button>
+      <button type="button" role="tab" data-view="wiring" aria-selected="false">Base wiring</button>
+      <button type="button" role="tab" data-view="circuit" aria-selected="false">Tube circuit</button>
+    </div>
+    <div class="diagram" id="view-wiring" hidden>/*__BASE__*/</div>
+    <div class="diagram" id="view-circuit" hidden>/*__TUBE__*/</div>
+    <div class="hint">Drag to orbit · scroll or pinch to zoom · right-drag to pan</div>
+    <div class="cams">
+      <button type="button" data-cam="angle">Angle</button>
+      <button type="button" data-cam="front">Front</button>
+      <button type="button" data-cam="tube">Tube</button>
+      <button type="button" data-cam="side">Side</button>
+    </div>
+  </div>
+
+  <aside class="panel">
+    <div class="panel-inner">
+      <header>
+        <h1>Divergence Meter Prototype</h1>
+        <p class="sub">Edge-lit acrylic tubes, 11 laser-engraved panels each (0–9 and the decimal point), lit from below by addressable LEDs. Every number here comes from the same generator as the laser and PCB files.</p>
+      </header>
+
+      <div class="group">
+        <span class="label" id="lbl-variant">Tube size</span>
+        <div class="seg" id="variants" role="group" aria-labelledby="lbl-variant"></div>
+      </div>
+
+      <div class="group">
+        <label class="label" for="txt">Display</label>
+        <div class="row">
+          <input id="txt" type="text" maxlength="8" spellcheck="false" autocomplete="off" value="1.048596">
+          <button class="btn" id="roll" type="button">Roll</button>
+        </div>
+        <div class="row" id="presets"></div>
+      </div>
+
+      <div class="group">
+        <span class="label">Look</span>
+        <div class="row">
+          <label class="slider" for="col">Colour <input id="col" type="color" value="#ff7a1a"></label>
+          <label class="slider" style="flex:1" for="bright">Brightness <input id="bright" type="range" min="0.2" max="2" step="0.05" value="1"></label>
+        </div>
+        <div class="toggles">
+          <label for="t-glass"><input id="t-glass" type="checkbox" checked> Glass</label>
+          <label for="t-sleeve"><input id="t-sleeve" type="checkbox" checked> Mesh sleeve</label>
+          <label for="t-case"><input id="t-case" type="checkbox" checked> Base box</label>
+          <label for="t-xray"><input id="t-xray" type="checkbox"> X-ray</label>
+        </div>
+        <label class="slider" for="explode">Explode <input id="explode" type="range" min="0" max="1" step="0.01" value="0"></label>
+      </div>
+
+      <div>
+        <div class="tabs" role="tablist">
+          <button role="tab" id="tab-spec" aria-selected="true" aria-controls="pane-spec" type="button">Sizes</button>
+          <button role="tab" id="tab-sec" aria-selected="false" aria-controls="pane-sec" type="button">Section</button>
+          <button role="tab" id="tab-sys" aria-selected="false" aria-controls="pane-sys" type="button">System</button>
+        </div>
+        <div id="pane-spec" role="tabpanel" aria-labelledby="tab-spec" style="padding-top:12px"></div>
+        <div id="pane-sec" role="tabpanel" aria-labelledby="tab-sec" style="padding-top:12px" hidden></div>
+        <div id="pane-sys" role="tabpanel" aria-labelledby="tab-sys" style="padding-top:12px" hidden></div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/GammaCorrectionShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/Pass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script>
+"use strict";
+const DATA = /*__DATA__*/null;
+const ORDER = DATA.stack_order;
+const $ = (s) => document.querySelector(s);
+const state = { vid: "nixie", text: "1.048596", color: "#ff7a1a", bright: 1, glass: true, sleeve: true, caseOn: true, xray: false, explode: 0, clock: false };
+const V = () => DATA.variants.find((v) => v.id === state.vid);
+const fmt = (x, n = 1) => (Math.round(x * 10 ** n) / 10 ** n).toFixed(n).replace(/\.0+$/, "");
+
+/* ------------------------------------------------------------------ three.js setup */
+const stage = $("#stage");
+const canvas = $("#scene");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+const scene = new THREE.Scene();
+const lin = (hex) => new THREE.Color(hex).convertSRGBToLinear();  // hex colours are sRGB; the gamma pass expects linear
+scene.background = lin(0x0a0a0b);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
+scene.add(new THREE.HemisphereLight(0xdde4ff, 0x1a1a1a, 0.22));
+const key = new THREE.DirectionalLight(0xffffff, 0.32);
+key.position.set(-200, 400, 300);
+scene.add(key);
+const camera = new THREE.PerspectiveCamera(30, 1, 1, 8000);
+const controls = new THREE.OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+const rt = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType });
+const composer = new THREE.EffectComposer(renderer, rt);
+composer.addPass(new THREE.RenderPass(scene, camera));
+const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(2, 2), 1.15, 0.45, 1.05);
+composer.addPass(bloom);
+composer.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader));
+
+function holeTexture() {
+  // perforated anode mesh: white = metal (opaque), black = hole; tiles seamlessly
+  const W = 64, H = 111, cv = document.createElement("canvas");
+  cv.width = W; cv.height = H;
+  const g = cv.getContext("2d");
+  g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
+  g.fillStyle = "#000";
+  for (const [x, y] of [[0, 0], [W, 0], [0, H], [W, H], [W / 2, H / 2]]) { g.beginPath(); g.arc(x, y, 25, 0, Math.PI * 2); g.fill(); }
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return t;
+}
+
+const M = {
+  strokeOff: new THREE.MeshBasicMaterial({ color: lin(0xd8d0c4), transparent: true, opacity: 0.14, depthWrite: false }),
+  strokeOn: new THREE.MeshBasicMaterial({ color: 0xffffff }),
+  edgeOff: new THREE.LineBasicMaterial({ color: lin(0x9ab0ba), transparent: true, opacity: 0.16, depthWrite: false }),
+  edgeOn: new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false }),
+  panel: new THREE.MeshPhysicalMaterial({ color: lin(0xe6f2f5), transparent: true, opacity: 0.04, roughness: 0.12, metalness: 0, depthWrite: false, envMapIntensity: 0.3 }),
+  ledOff: new THREE.MeshStandardMaterial({ color: lin(0xd9d6cc), roughness: 0.4, envMapIntensity: 0.3 }),
+  ledOn: new THREE.MeshBasicMaterial({ color: 0xffffff }),
+  pcb: new THREE.MeshStandardMaterial({ color: lin(0x1c3324), roughness: 0.55, envMapIntensity: 0.3 }),
+  black: new THREE.MeshStandardMaterial({ color: lin(0x0b0b0c), roughness: 0.32, metalness: 0.1, envMapIntensity: 0.3 }),
+  alu: new THREE.MeshStandardMaterial({ color: lin(0x8f959b), metalness: 0.85, roughness: 0.38, transparent: true, envMapIntensity: 0.32 }),
+  bamboo: new THREE.MeshStandardMaterial({ color: lin(0xb88c4e), roughness: 0.72, transparent: true, envMapIntensity: 0.3 }),
+  glass: new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 0.35, clearcoat: 1, clearcoatRoughness: 0.06 }),
+  sleeve: new THREE.MeshStandardMaterial({ color: lin(0x34363a), metalness: 0.7, roughness: 0.45, alphaMap: holeTexture(), transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 0.3 }),
+  box: new THREE.MeshStandardMaterial({ color: lin(0x1a1b1e), metalness: 0.25, roughness: 0.6, transparent: true, envMapIntensity: 0.25 }),
+};
+
+function applyColor() {
+  const c = new THREE.Color(state.color).convertSRGBToLinear();
+  M.strokeOn.color.copy(c).multiplyScalar(2.6 * state.bright);
+  M.ledOn.color.copy(c).multiplyScalar(3.2 * state.bright);
+  M.edgeOn.color.copy(c).multiplyScalar(0.9 * state.bright);
+  for (const T of tubes) { T.light.color.copy(c); T.light.intensity = T.lit >= 0 ? 0.9 * state.bright : 0; }
+}
+
+class PolyCurve extends THREE.Curve {
+  constructor(pts) {
+    super();
+    this.pts = pts;
+    this.L = [0];
+    for (let i = 1; i < pts.length; i++) this.L.push(this.L[i - 1] + pts[i].distanceTo(pts[i - 1]));
+  }
+  getPoint(t, target = new THREE.Vector3()) {
+    const total = this.L[this.L.length - 1], s = t * total;
+    let i = 1;
+    while (i < this.L.length - 1 && this.L[i] < s) i++;
+    const seg = this.L[i] - this.L[i - 1] || 1;
+    return target.copy(this.pts[i - 1]).lerp(this.pts[i], (s - this.L[i - 1]) / seg);
+  }
+}
+
+/* ------------------------------------------------------------------ meter model */
+let meter = null;
+let tubes = [];
+const disposables = [];
+function keep(x) { disposables.push(x); return x; }
+
+function glyphGeoms(v) {
+  const out = {};
+  for (const [sym, paths] of Object.entries(v.glyphs)) {
+    out[sym] = paths.map((p) => {
+      const pts = p.map(([x, z]) => new THREE.Vector3(x, z, 0));
+      return keep(new THREE.TubeGeometry(new PolyCurve(pts), Math.max(12, pts.length * 3), sym === "." ? 0.38 : 0.34, 6, false));
+    });
+  }
+  return out;
+}
+
+function panelGeoms(v) {
+  const out = {};
+  for (const [tx, pts] of Object.entries(v.outlines)) {
+    const sh = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, z)));
+    const g = keep(new THREE.ExtrudeGeometry(sh, { depth: v.panel_t, bevelEnabled: false }));
+    g.translate(0, 0, -v.panel_t / 2);
+    out[tx] = { mesh: g, edges: keep(new THREE.EdgesGeometry(g, 30)) };
+  }
+  return out;
+}
+
+function glassGeom(v) {
+  const d = v.d, z = d.z, R = v.glass_od / 2, pts = [];
+  pts.push(new THREE.Vector2(R, z.glass_rim));
+  if (v.glass_top === "round") {
+    for (let k = 0; k <= 24; k++) { const a = (k / 24) * Math.PI / 2; pts.push(new THREE.Vector2(R * Math.cos(a), z.glass_top - R + R * Math.sin(a))); }
+  } else {
+    const rc = 3;
+    for (let k = 0; k <= 10; k++) { const a = (k / 10) * Math.PI / 2; pts.push(new THREE.Vector2(R - rc + rc * Math.cos(a), z.glass_top - rc + rc * Math.sin(a))); }
+    pts.push(new THREE.Vector2(0, z.glass_top));
+  }
+  return keep(new THREE.LatheGeometry(pts, 64));
+}
+
+function buildMeter() {
+  if (meter) { scene.remove(meter); }
+  while (disposables.length) disposables.pop().dispose();
+  const v = V(), d = v.d, z = d.z;
+  meter = new THREE.Group();
+  tubes = [];
+  const G = glyphGeoms(v), PG = panelGeoms(v);
+  const glassG = glassGeom(v);
+  const isJar = v.id === "jar";
+  const baseMat = isJar ? M.bamboo : M.alu;
+  const baseH = z.base_top - z.base_bot;
+  const baseG = keep(new THREE.CylinderGeometry(d.base_od / 2, d.base_od / 2, baseH, 64));
+  const pcbG = keep(new THREE.CylinderGeometry(d.pcb_d / 2, d.pcb_d / 2, v.pcb_t, 48));
+  const maskG = keep(new THREE.CylinderGeometry(d.mask_d / 2, d.mask_d / 2, v.mask_t, 48));
+  const combG = keep(new THREE.CylinderGeometry(d.comb_d / 2, d.comb_d / 2, v.comb_t, 48));
+  const ledG = keep(new THREE.BoxGeometry(v.led.body[0], 1.1, v.led.body[1]));
+  const rs = d.glass_id / 2 - 0.5, hs = (z.digit_top - z.digit_bot) + 10;
+  const sleeveG = keep(new THREE.CylinderGeometry(rs, rs, hs, 72, 1, true));
+  M.sleeve.alphaMap.repeat.set((Math.PI * 2 * rs) / 1.6, hs / (1.6 * Math.sqrt(3)));
+  const zc = (z.digit_bot + z.digit_top) / 2;
+
+  // base box (placeholder case: to be designed — laser-cut or printed)
+  const boxD = d.base_od + 28, boxH = 42;
+  const box = new THREE.Mesh(keep(new THREE.BoxGeometry(d.meter_len, boxH, boxD)), M.box);
+  box.position.set(0, z.base_bot - boxH / 2, 0);
+  box.userData.base = box.position.y;
+  meter.add(box);
+
+  for (let t = 0; t < 8; t++) {
+    const T = { group: new THREE.Group(), panels: [], lit: -1 };
+    T.group.position.x = (t - 3.5) * d.tube_pitch;
+    const add = (mesh, y, role) => { mesh.position.y = y; mesh.userData.base = y; mesh.userData.role = role; T.group.add(mesh); return mesh; };
+    T.base = add(new THREE.Mesh(baseG, baseMat), (z.base_top + z.base_bot) / 2, "base");
+    T.pcb = add(new THREE.Group(), 0, "pcb");
+    const pcb = new THREE.Mesh(pcbG, M.pcb); pcb.position.y = v.pcb_t / 2; T.pcb.add(pcb);
+    T.mask = add(new THREE.Mesh(maskG, M.black), v.pcb_t + v.mask_t / 2, "mask");
+    T.comb = add(new THREE.Mesh(combG, M.black), (z.comb_bot + z.comb_top) / 2, "comb");
+    T.stack = add(new THREE.Group(), 0, "stack");
+    for (const p of d.panels) {
+      const pg = PG[String(p.tab_x)];
+      const pm = new THREE.Mesh(pg.mesh, M.panel);
+      const pe = new THREE.LineSegments(pg.edges, M.edgeOff);
+      pm.position.z = pe.position.z = -p.y;
+      const strokes = new THREE.Group();
+      for (const g of G[p.symbol]) strokes.add(new THREE.Mesh(g, M.strokeOff));
+      strokes.position.z = -p.y + v.panel_t / 2 - 0.2;
+      T.stack.add(pm, pe, strokes);
+      const led = new THREE.Mesh(ledG, M.ledOff);
+      led.position.set(p.tab_x, v.led.mount === "reverse" ? -0.55 : v.pcb_t + 0.55, -p.y);
+      T.pcb.add(led);
+      T.panels.push({ strokes, edges: pe, led });
+    }
+    T.sleeve = add(new THREE.Mesh(sleeveG, M.sleeve), zc, "sleeve");
+    T.glass = add(new THREE.Mesh(glassG, M.glass), 0, "glass");
+    T.light = new THREE.PointLight(0xff7a1a, 0, 110, 2);
+    T.light.position.set(0, zc, 4);
+    T.group.add(T.light);
+    meter.add(T.group);
+    tubes.push(T);
+  }
+  scene.add(meter);
+  applyView();
+  applyColor();
+  showText(state.text);
+  updateHud();
+}
+
+function setTube(T, sym) {
+  const idx = ORDER.indexOf(sym);
+  if (T.lit === idx) return;
+  if (T.lit >= 0) {
+    const P = T.panels[T.lit];
+    P.strokes.children.forEach((m) => (m.material = M.strokeOff));
+    P.edges.material = M.edgeOff;
+    P.led.material = M.ledOff;
+  }
+  if (idx >= 0) {
+    const P = T.panels[idx];
+    P.strokes.children.forEach((m) => (m.material = M.strokeOn));
+    P.edges.material = M.edgeOn;
+    P.led.material = M.ledOn;
+  }
+  T.lit = idx;
+  T.light.intensity = idx >= 0 ? 0.9 * state.bright : 0;
+}
+const symbols = (s) => Array.from({ length: 8 }, (_, i) => s[i] || " ");
+function showText(s) { const a = symbols(s); tubes.forEach((T, i) => setTube(T, a[i])); }
+
+const OFF = { base: -34, pcb: -18, mask: -8, stack: 0, comb: 18, sleeve: 38, glass: 92 };
+function applyView() {
+  if (!meter) return;
+  const E = state.explode;
+  for (const T of tubes) {
+    T.group.children.forEach((c) => { if (c.userData.role) c.position.y = c.userData.base + (OFF[c.userData.role] || 0) * E; });
+    T.glass.visible = state.glass && !state.xray;
+    T.sleeve.visible = state.sleeve;
+    T.base.material.opacity = state.xray ? 0.16 : 1;
+    T.base.material.depthWrite = !state.xray;
+  }
+  const box = meter.children[0];
+  box.visible = state.caseOn;
+  box.position.y = box.userData.base - 50 * E;
+  M.box.opacity = state.xray ? 0.15 : 1;
+  M.box.depthWrite = !state.xray;
+}
+
+/* ------------------------------------------------------------------ camera */
+let camAnim = null;
+function camPreset(name, instant) {
+  const v = V(), d = v.d, z = d.z, L = d.meter_len, zc = (z.digit_bot + z.digit_top) / 2;
+  let pos, tgt;
+  if (name === "front") { tgt = new THREE.Vector3(0, zc - 10, 0); pos = new THREE.Vector3(0, zc + 6, L * 1.75); }
+  else if (name === "tube") { const x0 = -3.5 * d.tube_pitch; tgt = new THREE.Vector3(x0, zc - 8, 0); pos = new THREE.Vector3(x0 + v.glass_od * 2.6, zc + v.glass_od * 1.2, v.glass_od * 4.4); }
+  else if (name === "side") { tgt = new THREE.Vector3(-3.5 * d.tube_pitch, zc - 8, 0); pos = new THREE.Vector3(-3.5 * d.tube_pitch - v.glass_od * 5.5, zc + 4, 0.01); }
+  else { tgt = new THREE.Vector3(0, zc - 22, 0); pos = new THREE.Vector3(L * 0.5, zc + L * 0.46, L * 1.62); }
+  if (instant) { camera.position.copy(pos); controls.target.copy(tgt); controls.update(); return; }
+  camAnim = { t0: performance.now(), p0: camera.position.clone(), q0: controls.target.clone(), p1: pos, q1: tgt };
+}
+
+/* ------------------------------------------------------------------ animation */
+let roll = null;
+function startRoll() {
+  const now = performance.now(), target = symbols(state.text);
+  roll = { target, until: target.map((_, t) => now + 700 + t * 170 + Math.random() * 140), next: 0 };
+  roll.end = Math.max(...roll.until);
+}
+function clockText() {
+  const d = new Date(), p = (n) => String(n).padStart(2, "0");
+  return `${p(d.getHours())}.${p(d.getMinutes())}.${p(d.getSeconds())}`;
+}
+let lastClock = "";
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false);
+  composer.setSize(w, h);
+  bloom.setSize(w, h);
+  camera.aspect = w / Math.max(h, 1);
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (camAnim) {
+    const k = Math.min(1, (now - camAnim.t0) / 650), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    camera.position.lerpVectors(camAnim.p0, camAnim.p1, e);
+    controls.target.lerpVectors(camAnim.q0, camAnim.q1, e);
+    if (k >= 1) camAnim = null;
+  }
+  if (state.clock) {
+    const c = clockText();
+    if (c !== lastClock) { lastClock = c; state.text = c; $("#txt").value = c; if (!roll) showText(c); }
+  }
+  if (roll) {
+    if (now >= roll.next) {
+      roll.next = now + 42;
+      showText(roll.target.map((s, t) => (now < roll.until[t] && s !== "." && s !== " " ? String(Math.floor(Math.random() * 10)) : s)).join(""));
+    }
+    if (now > roll.end) { showText(roll.target.join("")); roll = null; }
+  }
+  if (view !== "3d") return;
+  controls.update();
+  composer.render();
+}
+
+/* ------------------------------------------------------------------ views (3D / wiring diagrams) */
+let view = "3d";
+function setView(v) {
+  if (!["3d", "wiring", "circuit"].includes(v)) v = "3d";
+  view = v;
+  document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.view === v)));
+  $("#view-wiring").hidden = v !== "wiring";
+  $("#view-circuit").hidden = v !== "circuit";
+  for (const sel of [".hud", ".hint", ".cams"]) $(sel).hidden = v !== "3d";
+}
+document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => {
+  setView(b.dataset.view);
+  try { history.replaceState(null, "", b.dataset.view === "3d" ? location.pathname + location.search : "#" + b.dataset.view); } catch (e) { /* ignore */ }
+}));
+window.addEventListener("hashchange", () => setView(location.hash.slice(1)));
+
+/* ------------------------------------------------------------------ panel UI */
+function updateHud() {
+  const v = V(), d = v.d;
+  $("#hud").innerHTML = `<b>${v.name.toUpperCase()}</b><br>` +
+    `glass Ø${fmt(v.glass_od)} × ${fmt(v.glass_len)} mm · digit ${fmt(d.digit_w)} × ${fmt(d.digit_h)} mm<br>` +
+    `8 tubes @ ${fmt(d.tube_pitch)} mm · meter ≈ ${fmt(d.meter_len, 0)} mm long`;
+}
+
+function buildVariantButtons() {
+  const host = $("#variants");
+  host.innerHTML = "";
+  for (const v of DATA.variants) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.setAttribute("aria-pressed", String(v.id === state.vid));
+    b.innerHTML = `${v.name.split(" · ")[0]}<small>Ø${fmt(v.glass_od)} × ${fmt(v.glass_len)}</small>${v.recommended ? '<span class="rec">recommended</span>' : ""}`;
+    b.addEventListener("click", () => {
+      state.vid = v.id;
+      host.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", "false"));
+      b.setAttribute("aria-pressed", "true");
+      buildMeter(); renderPanes(); camPreset("angle");
+    });
+    host.appendChild(b);
+  }
+}
+
+const PRESETS = [["1.048596", "Steins;Gate"], ["1.130205", "β"], ["0.571024", "α"], ["clock", "clock"]];
+function buildPresets() {
+  const host = $("#presets");
+  for (const [val, name] of PRESETS) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = val === "clock" ? "Clock" : val;
+    b.title = name;
+    b.setAttribute("aria-pressed", "false");
+    b.addEventListener("click", () => {
+      host.querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-pressed", "false"));
+      if (val === "clock") { state.clock = !state.clock; b.setAttribute("aria-pressed", String(state.clock)); lastClock = ""; return; }
+      state.clock = false;
+      b.setAttribute("aria-pressed", "true");
+      state.text = val; $("#txt").value = val;
+      if (reduceMotion) showText(val); else startRoll();
+    });
+    host.appendChild(b);
+  }
+}
+
+function row(k, val, cls = "") { return `<dt>${k}</dt><dd class="${cls}">${val}</dd>`; }
+function renderSpec() {
+  const v = V(), d = v.d, z = d.z;
+  const checks = Object.entries(d.checks).map(([k, ok]) => row(ok ? "pass" : "FAIL", k, ok ? "ok" : "bad")).join("");
+  $("#pane-spec").innerHTML = `<p class="note">${v.summary}</p><dl class="spec">
+    <div class="h">Container</div>
+    ${row("Glass", v.container)}
+    ${row("Source (TW)", v.container_source)}
+    ${row("OD × length", `Ø${fmt(v.glass_od)} × ${fmt(v.glass_len)} mm, ${v.glass_top} top`)}
+    ${row("Wall / ID", `${fmt(v.glass_wall)} mm (assumed) → ID ${fmt(d.glass_id, 2)} mm`)}
+    <div class="h">Acrylic stack (per tube)</div>
+    ${row("Panels", `11 × ${fmt(v.panel_t)} mm clear cast acrylic`)}
+    ${row("Panel size", `${fmt(d.panel_w)} × ${fmt(z.comb_top - 0.2 - z.tab_bot)} mm (max width ${fmt(d.panel_w_max)})`)}
+    ${row("Pitch / gap", `${fmt(d.pitch, 2)} mm / ${fmt(v.panel_gap)} mm air`)}
+    ${row("Stack depth", `${fmt(d.stack_depth)} mm`)}
+    ${row("Numeral", `${fmt(d.digit_w)} × ${fmt(d.digit_h)} mm, z ${fmt(z.digit_bot)}–${fmt(z.digit_top)}`)}
+    ${row("Order front→back", ORDER.map((s) => (s === "." ? "·" : s)).join(" "))}
+    ${row("Plates", `mask Ø${fmt(d.mask_d)} + comb Ø${fmt(d.comb_d)}, ${fmt(v.mask_t)} mm black acrylic`)}
+    <div class="h">Light &amp; PCB</div>
+    ${row("LED", `${v.led.part} × 11 (${v.led.mount === "reverse" ? "reverse-mount, under the PCB" : "top-mount"})`)}
+    ${row("Soldering", v.led.hand_solder ? "hand-solderable" : "needs SMT assembly / hot air")}
+    ${row("LED columns", `${d.led_cols} @ ${fmt(d.led_col_pitch)} mm, light tabs ${fmt(d.tab_w)} mm wide`)}
+    ${row("Tube PCB", `Ø${fmt(d.pcb_d)} mm, 2-layer, 4 pins (DI 5V G DO)`)}
+    ${row("PCB panel", v.pcb ? `3 × 3 = 9 boards, ${fmt(3 * d.pcb_d + 4)} × ${fmt(3 * d.pcb_d + 4)} mm, mouse bites` : "not generated yet for this size")}
+    <div class="h">Meter</div>
+    ${row("Base cap", `${v.base_kind}, Ø${fmt(d.base_od)}`)}
+    ${row("Tube pitch", `${fmt(d.tube_pitch)} mm`)}
+    ${row("Length", `≈ ${fmt(d.meter_len, 0)} mm (case still to design)`)}
+    ${row("Tube height", `${fmt(d.tube_total_h)} mm incl. base`)}
+    <div class="h">Fit checks</div>
+    ${checks}
+  </dl>`;
+}
+
+function renderSection() {
+  const v = V(), d = v.d, z = d.z;
+  const zMin = z.base_bot - 2, zMax = z.glass_top + 3, H = 300;
+  const s = H / (zMax - zMin);
+  const half = d.base_od / 2 + 2, gap = 34;
+  const W = (4 * half) * s + gap + 112;
+  const cx1 = half * s + 4, cx2 = cx1 + 2 * half * s + gap;
+  const Y = (zz) => H - (zz - zMin) * s;
+  const X1 = (x) => cx1 + x * s, X2 = (y) => cx2 + y * s;
+  const R = v.glass_od / 2;
+  const glassPath = (X) => {
+    let p = `M${X(-R)},${Y(z.glass_rim)} L${X(-R)},${Y(v.glass_top === "round" ? z.glass_top - R : z.glass_top - 2)} `;
+    if (v.glass_top === "round") p += `A${R * s},${R * s} 0 0 1 ${X(R)},${Y(z.glass_top - R)} `;
+    else p += `Q${X(-R)},${Y(z.glass_top)} ${X(-R + 2)},${Y(z.glass_top)} L${X(R - 2)},${Y(z.glass_top)} Q${X(R)},${Y(z.glass_top)} ${X(R)},${Y(z.glass_top - 2)} `;
+    return p + `L${X(R)},${Y(z.glass_rim)}`;
+  };
+  const rect = (X, x0, x1, z0, z1, cls) => `<rect class="${cls}" x="${Math.min(X(x0), X(x1))}" y="${Y(z1)}" width="${Math.abs(X(x1) - X(x0))}" height="${Math.max(0.6, Y(z0) - Y(z1))}"/>`;
+  const common = (X, wDisc) =>
+    rect(X, -d.base_od / 2, d.base_od / 2, z.base_bot, z.base_top, "base") +
+    rect(X, -d.pcb_d / 2, d.pcb_d / 2, 0, v.pcb_t, "pcb") +
+    rect(X, -d.mask_d / 2, d.mask_d / 2, v.pcb_t, z.mask_top, "blk") +
+    rect(X, -d.comb_d / 2, d.comb_d / 2, z.comb_bot, z.comb_top, "blk") +
+    `<path class="glass" d="${glassPath(X)}"/>`;
+  // front view: panel outline + an '8'
+  const outline = v.outlines[String(d.panels[4].tab_x)];
+  const fr = `<polygon class="panel" points="${outline.map(([x, zz]) => `${X1(x)},${Y(zz)}`).join(" ")}"/>` +
+    v.glyphs["8"].map((p) => `<polyline class="digit" points="${p.map(([x, zz]) => `${X1(x)},${Y(zz)}`).join(" ")}"/>`).join("");
+  // side view: the 11 panels as thin slabs + LEDs
+  let sd = "";
+  for (const p of d.panels) {
+    sd += rect(X2, p.y - v.panel_t / 2, p.y + v.panel_t / 2, z.mask_top, z.comb_top - 0.2, "slab");
+    sd += rect(X2, p.y - v.panel_t / 2, p.y + v.panel_t / 2, z.tab_bot, z.mask_top, "slab");
+    const lz = v.led.mount === "reverse" ? [-1.1, 0] : [v.pcb_t, v.pcb_t + 1.1];
+    sd += rect(X2, p.y - 0.6, p.y + 0.6, lz[0], lz[1], "led");
+  }
+  const levels = [[z.glass_top, "glass top"], [z.comb_top, "top comb"], [z.digit_top, "numeral top"], [z.digit_bot, "numeral bottom"], [z.base_top, "base top"], [0, "PCB (z = 0)"], [z.base_bot, "base bottom"]];
+  let lab = "", lastY = -99;
+  const xl = cx2 + half * s + 8;
+  for (const [zz, name] of levels) {
+    let y = Y(zz);
+    const ty = Math.max(y, lastY + 12);
+    lastY = ty;
+    lab += `<line class="lead" x1="${cx2 + d.comb_d / 2 * s}" y1="${y}" x2="${xl - 2}" y2="${ty}"/><text x="${xl}" y="${ty + 3.5}"><tspan class="num">${fmt(zz)}</tspan> ${name}</text>`;
+  }
+  $("#pane-sec").innerHTML = `<div class="drawing"><svg viewBox="0 0 ${W} ${H + 26}" role="img" aria-label="Section through one tube, front and side views, in millimetres">
+    <style>
+      .base{fill:var(--chip);stroke:var(--muted);stroke-width:.8}.pcb{fill:var(--pcb)}.blk{fill:var(--ink)}
+      .glass{fill:none;stroke:var(--muted);stroke-width:1.1}.panel{fill:var(--accent-soft);stroke:var(--muted);stroke-width:.6}
+      .digit{fill:none;stroke:var(--accent);stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round}
+      .slab{fill:var(--accent-soft);stroke:var(--accent);stroke-width:.35}.led{fill:var(--accent)}
+      .lead{stroke:var(--line);stroke-width:.8}text{font:10px var(--f-mono);fill:var(--muted)}.num{fill:var(--ink)}
+      .cap{font:600 10px var(--f-body);fill:var(--ink);letter-spacing:.08em}
+    </style>
+    ${common(X1)}${fr}${common(X2)}${sd}${lab}
+    <text class="cap" x="${cx1}" y="${H + 18}" text-anchor="middle">FRONT</text>
+    <text class="cap" x="${cx2}" y="${H + 18}" text-anchor="middle">SIDE  ← front</text>
+  </svg></div>
+  <p class="note">Millimetres, to scale. Glass wall is an assumption (${fmt(v.glass_wall)} mm). Measure the real tube's inner diameter with calipers, update <code>cad/variants.py</code>, and every file regenerates.</p>`;
+}
+
+function renderSystem() {
+  const v = V(), d = v.d;
+  const chain = v.pcb ? v.pcb.chain_symbols.map((s) => (s === "." ? "·" : s)).join(" → ") : "—";
+  $("#pane-sys").innerHTML = `
+  <div class="chain">
+    <div class="blk"><b>USB-C 5 V</b><small>phone charger or power bank · 2 A</small></div>
+    <div class="arrow">↓ 5 V bus + 1000 µF</div>
+    <div class="blk"><b>ESP32-C3 SuperMini</b><small>Wi-Fi NTP clock · web page for colour / modes · 1 button</small></div>
+    <div class="arrow">↓ GPIO → 74AHCT1G125 (3.3 V → 5 V data) → 330 Ω</div>
+    <div class="blk"><b>8 tube boards, daisy-chained</b><small>4 pins each: DI · 5V · G · DO — DO of tube n wired to DI of tube n+1 in the base</small>
+      <div class="tubes" style="margin-top:6px"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div></div>
+    <div class="arrow">optional: DS3231 RTC (I²C) · LDR for auto-dim</div>
+  </div>
+  <dl class="spec" style="margin-top:12px">
+    <div class="h">Per tube</div>
+    ${row("LEDs", `11 × ${v.led.part}, one per panel`)}
+    ${row("Chain order", chain)}
+    ${row("Power", "1 panel lit, orange ≈ 10–15 mA; whole meter typically < 0.3 A")}
+    ${row("Firmware cap", "limit to 1.5 A in software (88 LEDs × 36 mA white = 3.2 A)")}
+  </dl>
+  <div class="tablewrap" style="margin-top:12px"><table>
+    <tr><th>Part</th><th>Qty</th><th>Where (TW)</th></tr>
+    <tr><td>Glass tube ${fmt(v.glass_od)}×${fmt(v.glass_len)}</td><td class="n">8 (+2)</td><td>${v.container_source}</td></tr>
+    <tr><td>${fmt(v.panel_t)} mm clear cast acrylic</td><td class="n">1 sheet</td><td>local acrylic shop / makerspace laser</td></tr>
+    <tr><td>${fmt(v.mask_t)} mm black acrylic</td><td class="n">small</td><td>mask + comb plates</td></tr>
+    <tr><td>${v.led.part}</td><td class="n">88 (+12)</td><td>LCSC ${v.led.lcsc} · Shopee "${v.led.part}"</td></tr>
+    <tr><td>Tube PCB panel</td><td class="n">1 order</td><td>JLCPCB 5 × panel = 45 boards</td></tr>
+    <tr><td>0805 caps 10 µF + 100 nF</td><td class="n">8 + 8</td><td>光華商場 / Shopee</td></tr>
+    <tr><td>1×4 pin header + female socket</td><td class="n">8 + 8</td><td>光華商場 / Shopee</td></tr>
+    <tr><td>ESP32-C3 SuperMini, 74AHCT1G125</td><td class="n">1 + 1</td><td>Shopee</td></tr>
+  </table></div>`;
+}
+
+function renderPanes() { renderSpec(); renderSection(); renderSystem(); }
+
+function bindUI() {
+  const tabs = [["tab-spec", "pane-spec"], ["tab-sec", "pane-sec"], ["tab-sys", "pane-sys"]];
+  for (const [t, p] of tabs) {
+    $("#" + t).addEventListener("click", () => {
+      for (const [t2, p2] of tabs) { $("#" + t2).setAttribute("aria-selected", String(t2 === t)); $("#" + p2).hidden = p2 !== p; }
+    });
+  }
+  $("#txt").addEventListener("input", (e) => {
+    const s = e.target.value.replace(/[^0-9. ]/g, "").slice(0, 8);
+    if (s !== e.target.value) e.target.value = s;
+    state.clock = false; state.text = s; roll = null; showText(s);
+  });
+  $("#roll").addEventListener("click", () => { state.clock = false; if (reduceMotion) showText(state.text); else startRoll(); });
+  $("#col").addEventListener("input", (e) => { state.color = e.target.value; applyColor(); });
+  $("#bright").addEventListener("input", (e) => { state.bright = parseFloat(e.target.value); applyColor(); });
+  const tog = (id, k) => $(id).addEventListener("change", (e) => { state[k] = e.target.checked; applyView(); });
+  tog("#t-glass", "glass"); tog("#t-sleeve", "sleeve"); tog("#t-case", "caseOn"); tog("#t-xray", "xray");
+  $("#explode").addEventListener("input", (e) => { state.explode = parseFloat(e.target.value); applyView(); });
+  document.querySelectorAll("[data-cam]").forEach((b) => b.addEventListener("click", () => camPreset(b.dataset.cam)));
+}
+
+buildVariantButtons();
+buildPresets();
+bindUI();
+resize();
+buildMeter();
+renderPanes();
+camPreset("angle", true);
+setView(location.hash.slice(1));
+if (!reduceMotion) startRoll();
+requestAnimationFrame(frame);
+</script>

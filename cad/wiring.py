@@ -1,7 +1,7 @@
 """Wiring diagrams as SVG (+ PNG via rsvg-convert):
 
-    docs/img/schematic_tube.svg   what is on each tube board (the PCB already wires it)
-    docs/img/wiring_base.svg      the hand wiring in the base: sockets, controller, power
+    docs/img/schematic_tube.svg   logical schematic of one tube board (the PCB already wires it)
+    (the base wiring is drawn pictorially by cad/pictorial.py)
 
     uv run cad/wiring.py
 
@@ -293,7 +293,8 @@ def main() -> None:
     info = json.loads((ROOT / "pcb" / "nixie" / "tube_info.json").read_text())
     out = ROOT / "docs" / "img"
     out.mkdir(parents=True, exist_ok=True)
-    for name, svg in (("schematic_tube", tube_schematic(info)), ("wiring_base", base_wiring())):
+    # the base wiring is drawn pictorially by cad/pictorial.py (docs/img/wiring_base.*)
+    for name, svg in (("schematic_tube", tube_schematic(info)),):
         p = out / f"{name}.svg"
         p.write_text(svg.render(LIGHT_STYLE, name))
         if shutil.which("rsvg-convert"):

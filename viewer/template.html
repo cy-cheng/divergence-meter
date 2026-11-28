@@ -53,7 +53,17 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 .views button { background: none; border: 0; color: #d6cfc4; padding: 5px 10px; border-radius: 6px; font: 500 12px var(--f-body); cursor: pointer; }
 .views button[aria-selected="true"] { background: #ff8a2b; color: #1b1206; }
 .diagram { position: absolute; inset: 0; z-index: 2; overflow: auto; background: var(--panel); padding-block: 58px 20px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-.diagram svg { display: block; width: 100%; min-width: 1000px; height: auto; }
+.diagram svg { display: block; width: 100%; min-width: 1100px; max-width: 1700px; height: auto; margin-inline: auto; }
+/*__PICSTYLE__*/
+.diagram .p-bg { fill: none; }
+.diagram .p-wg { stroke: var(--ink); stroke-width: 5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.diagram .p-jg { fill: var(--ink); }
+.diagram .p-t { font: 16px var(--f-body); fill: var(--muted); }
+.diagram .p-tb { font: 600 17px var(--f-body); fill: var(--ink); }
+.diagram .p-ts { font: 13px var(--f-mono); fill: var(--muted); }
+.diagram .p-tl { font: 600 30px var(--f-display); fill: var(--ink); }
+.diagram .p-lab { font: 600 12px var(--f-mono); fill: var(--ink); }
+.diagram .p-cut { fill: var(--panel); stroke: var(--muted); stroke-width: 0.8; }
 .diagram .bg { fill: none; }
 .diagram .t { font: 13px var(--f-body); fill: var(--ink); }
 .diagram .ts { font: 10.5px var(--f-mono); fill: var(--muted); }

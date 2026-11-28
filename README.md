@@ -48,12 +48,17 @@ worldline, roll it, explode the tube, X-ray the base, and read the sizes and a s
 * **Look:** an optional perforated "anode mesh" sleeve inside the glass, as in the
   reference video, makes it read as a nixie.
 
-**Wiring diagrams** (`uv run cad/wiring.py`; also the "Base wiring" and "Tube circuit" views in the viewer):
+**Wiring diagrams** (`uv run cad/pictorial.py`, `uv run cad/wiring.py`; also the "Base wiring" and
+"Tube circuit" views in the viewer). Parts are drawn at real size with their pins where they really are:
 
-* `docs/img/schematic_tube.png`: what is on each tube board. The PCB traces make these connections; you only solder parts.
-* `docs/img/wiring_base.png`: the hand wiring in the base: USB-C power, ESP32-C3, level shifter and the 8 sockets.
+* `docs/img/wiring_base.png`: the base: ESP32-C3 SuperMini, 74AHCT1G125 level shifter, 330 Ω, the
+  8 tube sockets, the bulk capacitor and an optional DS3231. A base PCB will make these connections.
+* `docs/img/assembly_tube.png`: one tube board seen from the side you solder, with each LED's panel
+  symbol and its position in the data chain.
+* `docs/img/schematic_tube.png`: the same tube board as a logical schematic.
 
 ![base wiring](docs/img/wiring_base.png)
+![tube board assembly](docs/img/assembly_tube.png)
 
 ## 2. Three sizes
 
@@ -121,7 +126,8 @@ pcb/nixie/fab/*-gerbers.zip           upload to JLCPCB
 pcb/divergence.pretty/                project footprints (MINI-E reverse mount, 0805, header)
 pcb/export_fab.sh                     regenerate gerbers + drill
 firmware/divergence_meter/            ESP32-C3 + FastLED draft; tube_map.h is generated
-cad/wiring.py          wiring diagrams -> docs/img/schematic_tube.*, wiring_base.*
+cad/pictorial.py       real-size wiring pictures -> docs/img/wiring_base.*, assembly_tube.*
+cad/wiring.py          tube board schematic -> docs/img/schematic_tube.*
 viewer/template.html, build_viewer.py 3D prototype + diagrams -> viewer/index.html
 ```
 
@@ -178,9 +184,9 @@ from socket to socket. The case can be laser-cut or 3D-printed; that's still to 
 | 0805 10 µF + 100 nF | 8 + 8 | hand-solder footprints |
 | 1×4 pin header + female socket | 8 + 8 | |
 | ESP32-C3 SuperMini | 1 | |
-| 74AHCT1G125 (or 74AHCT125) | 1 | 3.3 V → 5 V data |
-| 330 Ω, 1000 µF / 10 V | 1 + 1 | data series R, bulk cap |
-| USB-C 5 V supply | 1 | 2 A is plenty (firmware caps at 1.5 A) |
+| 74AHCT1G125 (SOT-23-5) + 100 nF | 1 + 1 | 3.3 V → 5 V data |
+| 330 Ω 0805, 1000 µF / 10 V | 1 + 1 | data series R, bulk cap |
+| USB-C charger (into the ESP32's port) | 1 | powers everything; firmware caps the LEDs at 1.5 A |
 | DS3231 RTC (optional) | 1 | clock without Wi-Fi |
 
 Typical draw is under 0.3 A: one panel lit per tube, orange. All 88 LEDs at full white

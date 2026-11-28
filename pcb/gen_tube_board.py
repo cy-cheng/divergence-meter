@@ -429,8 +429,18 @@ def build_tube(v: dict) -> tuple[P.BOARD, dict]:
              0.6, mirror=True)
     text(board, P.F_SilkS, 0, -R + 1.4, "FRONT", 0.8)
 
+    parts = []
+    for fp in board.GetFootprints():
+        pads = [{"num": pd.GetNumber(), "net": pd.GetNetname(), "pos": dpos(pd),
+                 "size": [round(P.ToMM(pd.GetSize().x), 3), round(P.ToMM(pd.GetSize().y), 3)],
+                 "drill": round(P.ToMM(pd.GetDrillSize().x), 3)} for pd in fp.Pads()]
+        parts.append({"ref": fp.GetReference(), "value": fp.GetValue(), "pos": dpos(fp),
+                      "rot": fp.GetOrientationDegrees(), "bottom": fp.IsFlipped(), "pads": pads})
+    leds = {f"D{i + 1}": {"panel": i, "symbol": d["panels"][i]["symbol"], "chain_pos": order.index(i)}
+            for i in range(len(order))}
     info = {"chain": order, "chain_symbols": [d["panels"][i]["symbol"] for i in order],
-            "header_pins": PIN, "front_to_back": syms}
+            "header_pins": PIN, "front_to_back": syms, "pcb_d": d["pcb_d"],
+            "cutout": led["cutout"], "parts": parts, "leds": leds}
     return board, info
 
 

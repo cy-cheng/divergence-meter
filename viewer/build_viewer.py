@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "cad"))
 
 from laser import panel_outline, panel_strokes  # noqa: E402
+from pictorial import COMMON as PIC_COMMON, diagrams as pictorial  # noqa: E402
 from wiring import diagrams  # noqa: E402
 
 
@@ -45,9 +46,11 @@ def main() -> None:
             "pcb": json.loads(tube_info.read_text()) if tube_info.exists() else None,
         })
     tpl = (ROOT / "viewer" / "template.html").read_text()
-    dg = diagrams()
+    dg, pic = diagrams(), pictorial()
     html = (tpl.replace("/*__DATA__*/null", json.dumps(out, separators=(",", ":"), ensure_ascii=False))
-               .replace("/*__BASE__*/", dg["base"]).replace("/*__TUBE__*/", dg["tube"]))
+               .replace("/*__PICSTYLE__*/", PIC_COMMON)
+               .replace("/*__BASE__*/", pic["base"])
+               .replace("/*__TUBE__*/", pic["tube"] + '<div style="height:28px"></div>' + dg["tube"]))
     dst = ROOT / "viewer" / "index.html"
     dst.write_text(html)
     print(f"wrote {dst.relative_to(ROOT)} ({len(html) / 1024:.0f} KB)")

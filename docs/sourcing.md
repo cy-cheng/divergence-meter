@@ -71,7 +71,10 @@ WS2812B have a different shape and will not fit.
 
 ## Small parts
 
-All of these are stock items at 光華商場 and on Shopee.
+Checked on Shopee on 2026-12-24: the ESP32-C3 SuperMini (NT$85–100), 1×4 female headers,
+2 mm clear acrylic sheet and the SK6812 MINI-E LED (100 pieces for NT$147–251) are listed.
+The 74AHCT1G125 is **not** on Shopee: order it from LCSC, Mouser or DigiKey. The other
+parts are ordinary stock items but were not looked up one by one.
 
 | Part | Per meter | Keywords |
 |---|---:|---|

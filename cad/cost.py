@@ -31,9 +31,9 @@ LED_USD_ASSEMBLED, CAP_USD = 0.07, 0.012
 LED_USD = {100: 0.073, 1000: 0.06}  # [quoted] 50+ tier is about 0.07; the 1000 tier is my estimate
 LCSC_SHIP_USD = {100: 9, 1000: 12}
 # --- bought in Taiwan (NT$) ---------------------------------------------------------------------
-TUBE_STICK = 506  # [quoted] 壓克力易購網, extruded 45 x 2 mm, 2 m, tax included
-PIECES_PER_STICK = 22  # 80 mm pieces from 2 m, allowing 4 mm per cut and trimmed ends
-CUT_FEE, TUBE_SHIP = 5, {1: 180, 10: 250}  # per cut and per order: both guesses, the shop quotes them
+TUBE_STICK = 110  # [listed 2026-12-24] Shopee, CHINGMAO PLASTIC, 45 x 41 mm acrylic tube, 35 cm
+PIECES_PER_STICK = 4  # 80 mm pieces from 35 cm, sawn by hand, 30 mm left for kerf and squaring
+TUBE_SHIP = {1: 60, 10: 100}  # Shopee delivery: a guess
 CLEAR_PER_M2, BLACK_PER_M2 = 800, 900  # 2 mm cast acrylic sheet
 ESP32, SMALL_PARTS, SOCKETS_HEADERS, SCREWS_FEET, TUBE_CAPS_0805 = 100, 20, 43, 34, 16
 IMPORT_FREE_UNDER, VAT = 2000, 0.05  # Taiwan: parcels above NT$2,000 pay 5 % tax
@@ -73,10 +73,10 @@ def scenario(n: int, factory: bool) -> dict:
     rows.append(("JLCPCB shipping to Taiwan", SHIP_USD[n] * RATE, ""))
     if vat(jlc_total):
         rows.append(("Import tax on that parcel (5 %)", vat(jlc_total), "parcels above NT$2,000"))
-    sticks = math.ceil(boards * 1.1 / PIECES_PER_STICK)
-    pieces = sticks * PIECES_PER_STICK
-    rows.append((f"Acrylic tube: {sticks} × 2 m, cut into {pieces} pieces",
-                 sticks * TUBE_STICK + pieces * CUT_FEE + TUBE_SHIP[n], f"need {boards}; cutting fee and delivery are guesses"))
+    tubes = 8 * n
+    sticks = math.ceil(tubes / PIECES_PER_STICK)
+    rows.append((f"Acrylic tube: {sticks} × 35 cm, sawn into {sticks * PIECES_PER_STICK} pieces",
+                 sticks * TUBE_STICK + TUBE_SHIP[n], f"need {tubes}, no spares; you cut them; delivery is a guess"))
     d = v["derived"]
     clear_m2 = 2 * 0.409 * 0.358 * n  # two 4-tube sheets per meter
     rows.append(("Clear 2 mm acrylic sheet (panels, tops)", clear_m2 * CLEAR_PER_M2, f"{clear_m2:.2f} m²"))

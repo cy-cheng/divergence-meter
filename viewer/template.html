@@ -53,8 +53,10 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 .views button { background: none; border: 0; color: #d6cfc4; padding: 5px 10px; border-radius: 6px; font: 500 12px var(--f-body); cursor: pointer; }
 .views button[aria-selected="true"] { background: #ff8a2b; color: #1b1206; }
 .diagram { position: absolute; inset: 0; z-index: 2; overflow: auto; background: var(--panel); padding-block: 58px 24px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-.diagram svg { display: block; width: 100%; min-width: 1100px; max-width: 1700px; height: auto; margin-inline: auto; }
-#view-wiring svg { min-width: 1600px; max-width: 2400px; }
+.diagram svg { display: block; width: 100%; max-width: 1700px; height: auto; margin-inline: auto; cursor: zoom-in; }
+.diagram.zoomed svg { width: 1700px; max-width: none; cursor: zoom-out; }
+#view-wiring.zoomed svg { width: 2400px; }
+.zoomhint { position: sticky; left: 0; top: 0; margin: 0 0 8px; font-size: 12px; color: var(--muted); }
 .diagram .gap { height: 28px; }
 /* --- pictures of the real parts (cad/pictorial.py): part colours fixed, text and ground themed --- */
 /*__PICSTYLE__*/
@@ -145,8 +147,8 @@ td.n { font-family: var(--f-mono); white-space: nowrap; }
       <button type="button" role="tab" data-view="wiring" aria-selected="false">Wiring</button>
       <button type="button" role="tab" data-view="tube-board" aria-selected="false">Tube board</button>
     </div>
-    <div class="diagram" id="view-wiring" hidden>/*__BASE__*/</div>
-    <div class="diagram" id="view-tube-board" hidden>/*__TUBE__*/</div>
+    <div class="diagram" id="view-wiring" hidden><p class="zoomhint">Whole picture. Click it to zoom to full size, click again to fit.</p>/*__BASE__*/</div>
+    <div class="diagram" id="view-tube-board" hidden><p class="zoomhint">Click the picture to zoom to full size, click again to fit.</p>/*__TUBE__*/</div>
     <div class="hint">Drag to orbit · scroll or pinch to zoom · right-drag to pan</div>
     <div class="cams">
       <button type="button" data-cam="angle">Angle</button>
@@ -245,10 +247,13 @@ const camera = new THREE.PerspectiveCamera(30, 1, 1, 8000);
 const controls = new THREE.OrbitControls(camera, canvas);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI * 0.62;
+controls.minDistance = 60;
+controls.maxDistance = 2600;
 const rt = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType });
 const composer = new THREE.EffectComposer(renderer, rt);
 composer.addPass(new THREE.RenderPass(scene, camera));
-const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(2, 2), 1.15, 0.45, 1.05);
+const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(2, 2), 0.95, 0.6, 0.55);
 composer.addPass(bloom);
 composer.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader));
 
@@ -266,13 +271,13 @@ function holeTexture() {
   return t;
 }
 
-const clearMat = () => new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 0.35, clearcoat: 1, clearcoatRoughness: 0.06 });
+const clearMat = () => new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.055, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 0.5, clearcoat: 1, clearcoatRoughness: 0.06 });
 const M = {
-  strokeOff: new THREE.MeshBasicMaterial({ color: lin(0xd8d0c4), transparent: true, opacity: 0.14, depthWrite: false }),
+  strokeOff: new THREE.MeshBasicMaterial({ color: lin(0xd8d0c4), transparent: true, opacity: 0.045, depthWrite: false }),
   strokeOn: new THREE.MeshBasicMaterial({ color: 0xffffff }),
-  edgeOff: new THREE.LineBasicMaterial({ color: lin(0x9ab0ba), transparent: true, opacity: 0.16, depthWrite: false }),
+  edgeOff: new THREE.LineBasicMaterial({ color: lin(0x9ab0ba), transparent: true, opacity: 0.05, depthWrite: false }),
   edgeOn: new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false }),
-  panel: new THREE.MeshPhysicalMaterial({ color: lin(0xe6f2f5), transparent: true, opacity: 0.04, roughness: 0.12, metalness: 0, depthWrite: false, envMapIntensity: 0.3 }),
+  panel: new THREE.MeshPhysicalMaterial({ color: lin(0xe6f2f5), transparent: true, opacity: 0.012, roughness: 0.12, metalness: 0, depthWrite: false, envMapIntensity: 0.3 }),
   ledOff: new THREE.MeshStandardMaterial({ color: lin(0xd9d6cc), roughness: 0.4, envMapIntensity: 0.3 }),
   ledOn: new THREE.MeshBasicMaterial({ color: 0xffffff }),
   pcb: new THREE.MeshStandardMaterial({ color: lin(0x16181c), roughness: 0.55, envMapIntensity: 0.3 }),
@@ -282,7 +287,9 @@ const M = {
   tube: clearMat(),
   top: clearMat(),
   sleeve: new THREE.MeshStandardMaterial({ color: lin(0x34363a), metalness: 0.7, roughness: 0.45, alphaMap: holeTexture(), transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 0.3 }),
-  box: new THREE.MeshStandardMaterial({ color: lin(0x1a1b1e), metalness: 0.25, roughness: 0.6, transparent: true, envMapIntensity: 0.25 }),
+  box: new THREE.MeshStandardMaterial({ color: lin(0x232427), metalness: 0.2, roughness: 0.5, transparent: true, envMapIntensity: 0.3 }),
+  halo: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false }),
+  floor: new THREE.MeshStandardMaterial({ color: lin(0x101012), metalness: 0.1, roughness: 0.42, envMapIntensity: 0.12 }),
 };
 
 function applyColor() {
@@ -290,7 +297,8 @@ function applyColor() {
   M.strokeOn.color.copy(c).multiplyScalar(2.6 * state.bright);
   M.ledOn.color.copy(c).multiplyScalar(3.2 * state.bright);
   M.edgeOn.color.copy(c).multiplyScalar(0.9 * state.bright);
-  for (const T of tubes) { T.light.color.copy(c); T.light.intensity = T.lit >= 0 ? 0.9 * state.bright : 0; }
+  M.halo.color.copy(c).multiplyScalar(state.bright);
+  for (const T of tubes) { T.light.color.copy(c); T.light.intensity = T.lit >= 0 ? 1.5 * state.bright : 0; }
 }
 
 class PolyCurve extends THREE.Curve {
@@ -320,7 +328,8 @@ function glyphGeoms(v) {
   for (const [sym, paths] of Object.entries(v.glyphs)) {
     out[sym] = paths.map((p) => {
       const pts = p.map(([x, z]) => new THREE.Vector3(x, z, 0));
-      return keep(new THREE.TubeGeometry(new PolyCurve(pts), Math.max(12, pts.length * 3), r, 6, false));
+      const c = new PolyCurve(pts), n = Math.max(12, pts.length * 3);
+      return { core: keep(new THREE.TubeGeometry(c, n, r, 6, false)), halo: keep(new THREE.TubeGeometry(c, n, r * 3.2, 8, false)) };
     });
   }
   return out;
@@ -383,6 +392,11 @@ function buildMeter() {
   box.position.set(0, C.z.lid_top - C.outer[2] / 2, 0);
   box.userData.base = box.position.y;
   meter.add(box);
+  const floor = new THREE.Mesh(keep(new THREE.PlaneGeometry(4000, 4000)), M.floor);
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = C.z.lid_top - C.outer[2] - 0.2;
+  floor.userData.base = floor.position.y;
+  meter.add(floor);
 
   for (let t = 0; t < 8; t++) {
     const T = { group: new THREE.Group(), panels: [], lit: -1 };
@@ -401,17 +415,19 @@ function buildMeter() {
       const pe = new THREE.LineSegments(pg.edges, M.edgeOff);
       pm.position.z = pe.position.z = -p.y;
       const strokes = new THREE.Group();
-      for (const g of G[p.symbol]) strokes.add(new THREE.Mesh(g, M.strokeOff));
-      strokes.position.z = -p.y + v.panel_t / 2 - 0.2;
-      T.stack.add(pm, pe, strokes);
+      const halo = new THREE.Group();
+      for (const g of G[p.symbol]) { strokes.add(new THREE.Mesh(g.core, M.strokeOff)); halo.add(new THREE.Mesh(g.halo, M.halo)); }
+      strokes.position.z = halo.position.z = -p.y + v.panel_t / 2 - 0.2;
+      halo.visible = false;
+      T.stack.add(pm, pe, strokes, halo);
       const led = new THREE.Mesh(ledG, M.ledOff);
       led.position.set(p.tab_x, v.led.mount === "reverse" ? -0.55 : v.pcb_t + 0.55, -p.y);
       T.pcb.add(led);
-      T.panels.push({ strokes, edges: pe, led });
+      T.panels.push({ strokes, halo, edges: pe, led });
     }
     T.sleeve = add(new THREE.Mesh(sleeveG, M.sleeve), z.mask_top + hs / 2, "sleeve");
     T.tube = add(new THREE.Mesh(tubeG, M.tube), 0, "tube");
-    T.light = new THREE.PointLight(0xff7a1a, 0, 130, 2);
+    T.light = new THREE.PointLight(0xff7a1a, 0, 170, 2);
     T.light.position.set(0, zc, 6);
     T.group.add(T.light);
     meter.add(T.group);
@@ -432,15 +448,17 @@ function setTube(T, sym) {
     P.strokes.children.forEach((m) => (m.material = M.strokeOff));
     P.edges.material = M.edgeOff;
     P.led.material = M.ledOff;
+    P.halo.visible = false;
   }
   if (idx >= 0) {
     const P = T.panels[idx];
     P.strokes.children.forEach((m) => (m.material = M.strokeOn));
     P.edges.material = M.edgeOn;
     P.led.material = M.ledOn;
+    P.halo.visible = true;
   }
   T.lit = idx;
-  T.light.intensity = idx >= 0 ? 0.9 * state.bright : 0;
+  T.light.intensity = idx >= 0 ? 1.5 * state.bright : 0;
 }
 const symbols = (s) => Array.from({ length: 8 }, (_, i) => s[i] || " ");
 function showText(s) { const a = symbols(s); tubes.forEach((T, i) => setTube(T, a[i])); }
@@ -460,6 +478,9 @@ function applyView() {
   const box = meter.children[0];
   box.visible = state.caseOn;
   box.position.y = box.userData.base - 56 * E;
+  const floor = meter.children[1];
+  floor.position.y = floor.userData.base - 56 * E;
+  floor.visible = state.caseOn && !state.xray;
   M.box.opacity = state.xray ? 0.15 : 1;
   M.box.depthWrite = !state.xray;
 }
@@ -469,10 +490,12 @@ let camAnim = null;
 function camPreset(name, instant) {
   const v = V(), d = v.d, z = d.z, L = DATA.case.outer[0], zc = (z.digit_bot + z.digit_top) / 2, D = v.tube_od;
   let pos, tgt;
-  if (name === "front") { tgt = new THREE.Vector3(0, zc - 12, 0); pos = new THREE.Vector3(0, zc + 8, L * 1.75); }
+  const half = Math.tan((camera.fov * Math.PI) / 360), fitW = (L * 0.54) / (half * camera.aspect), fitH = (v.tube_len * 1.1) / half;
+  const dist = Math.max(fitW, fitH), along = (dx, dy, dz, k) => new THREE.Vector3(dx, dy, dz).normalize().multiplyScalar(dist * k);
+  if (name === "front") { tgt = new THREE.Vector3(0, zc - 14, 0); pos = tgt.clone().add(along(0, 0.1, 1, 1)); }
   else if (name === "tube") { const x0 = -3.5 * d.tube_pitch; tgt = new THREE.Vector3(x0, zc - 8, 0); pos = new THREE.Vector3(x0 + D * 2.4, zc + D * 1.1, D * 4.2); }
   else if (name === "side") { tgt = new THREE.Vector3(-3.5 * d.tube_pitch, zc - 8, 0); pos = new THREE.Vector3(-3.5 * d.tube_pitch - D * 5.5, zc + 4, 0.01); }
-  else { tgt = new THREE.Vector3(0, zc - 24, 0); pos = new THREE.Vector3(L * 0.5, zc + L * 0.46, L * 1.62); }
+  else { tgt = new THREE.Vector3(0, zc - 16, 0); pos = tgt.clone().add(along(0.26, 0.3, 1, 1.3)); }
   if (instant) { camera.position.copy(pos); controls.target.copy(tgt); controls.update(); return; }
   camAnim = { t0: performance.now(), p0: camera.position.clone(), q0: controls.target.clone(), p1: pos, q1: tgt };
 }
@@ -541,6 +564,14 @@ document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("clic
   try { history.replaceState(null, "", b.dataset.view === "model" ? location.pathname + location.search : "#" + b.dataset.view); } catch (e) { /* not available in every frame */ }
 }));
 window.addEventListener("hashchange", () => setView(location.hash.slice(1)));
+document.querySelectorAll(".diagram").forEach((el) => el.addEventListener("click", (e) => {
+  if (!e.target.closest("svg")) return;
+  // keep the clicked spot under the pointer when the size changes
+  const svg = el.querySelector("svg"), r0 = svg.getBoundingClientRect(), fx = (e.clientX - r0.left) / r0.width, fy = (e.clientY - r0.top) / r0.height;
+  el.classList.toggle("zoomed");
+  const r1 = svg.getBoundingClientRect();
+  el.scrollLeft += r1.left + fx * r1.width - e.clientX; el.scrollTop += r1.top + fy * r1.height - e.clientY;
+}));
 
 /* ------------------------------------------------------------------ side panel */
 function updateHud() {

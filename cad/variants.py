@@ -141,7 +141,7 @@ VARIANTS = [
         summary="The build to make. Clear acrylic tube with a laser-cut top, 2 mm panels, "
         "LEDs you can hand-solder or have factory-fitted. Every file in this repo is for it.",
         container="Clear extruded acrylic tube, OD 45 / ID 41 mm, cut to 80 mm",
-        container_source="壓克力易購網 acrylicmall.com.tw 押出管 45×2 mm, NT$506 per 2 m (id 2322), cut on request",
+        container_source="Shopee CHINGMAO PLASTIC 透明壓克力圓管 外徑45×內徑41, NT$110 per 35 cm; two pieces saw into 8 tubes (NT$220)",
         tube_material="acrylic",
         tube_od=45.0,
         tube_wall=2.0,

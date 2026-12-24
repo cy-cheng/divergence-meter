@@ -6,16 +6,21 @@ price-comparison sites BigGo and Feebee and were not opened one by one.
 
 ## The tube: clear acrylic, 45 mm outside, 2 mm wall
 
-You need 8 pieces of 80 mm per meter. One 2 m stick gives about 22.
+You need 8 pieces of 80 mm per meter. The cheapest way found is two 35 cm pieces from
+Shopee (NT$220 for all eight tubes), sawn by hand into four tubes each. A 2 m stick gives about 22.
 
 | Seller | What | Price | Notes |
 |---|---|---:|---|
+| Shopee, CHINGMAO PLASTIC 工廠直營 | 45 × 41 mm, 5–40 cm in 5 cm steps | 5 cm NT$25, 10 cm NT$39, 35 cm NT$110, 40 cm NT$120 | [Listing](https://shopee.tw/product/13325398/23361509586), prices seen 2026-12-24. Buying eight 10 cm pieces needs no cutting but costs NT$312 and makes the tube 100 mm tall. The listing says custom lengths are possible: ask by chat for 8 cm. |
 | 壓克力易購網 acrylicmall.com.tw | Extruded 45 × 2 mm (bore 41), 2 m | NT$506 | [Product page](https://acrylicmall.com.tw/product-info.asp?id=2322). Cuts to length on request; the fee depends on the number of cuts and is quoted with the order. Delivered as two 1 m pieces unless you ask otherwise. Pay by ATM transfer. |
 | 壓克力易購網 | Cast 45 × 2 mm, 1 m | NT$365 | Same shop, [cast tubes](https://acrylicmall.com.tw/product-list.asp?type=290&kind=867). Dearer per metre, and cast tube varies more in diameter. |
 | 星銘 SME Acrylic | Cast 45 mm, wall 2–5 mm, 1 or 1.2 m | ask | [Spec table](https://www.smeacrylic.com.tw/CH/products-detail.aspx?id=45). Cuts to ±0.5 mm. Order by enquiry, phone 02-2764-9981. |
 | 昭翔 JSplas | Extruded 45 mm, 2 m | ask | [Catalogue](https://www.jsplas.com/products_detail/45.htm). A manufacturer with a minimum order; useful for larger batches. |
 
 Extruded tube is the better choice here: it is cheaper and its diameter is more even.
+
+**Glass test tubes** exist on Shopee too (search `平底試管 大口徑` or `翻口試管`), but the ones wide
+enough are 50 × 100 mm at NT$143–160 each, so eight cost over NT$1,100 and stand 20 mm taller.
 
 **Search keywords** (Shopee, Ruten, Google):
 

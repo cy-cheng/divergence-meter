@@ -7,8 +7,8 @@ free. Tube and sheet material are included.
 
 | | You solder the LEDs | JLCPCB solders the LEDs |
 |---|---:|---:|
-| One meter | NT$2,800 | NT$3,200 |
-| Ten meters, each | NT$1,220 | NT$1,350 |
+| One meter | NT$2,300 | NT$2,700 |
+| Ten meters, each | NT$1,180 | NT$1,310 |
 
 ## Why one meter costs so much more than a tenth of ten
 
@@ -31,14 +31,14 @@ boards joined by tabs counts as a normal order.
 | 0805 capacitors for the tube boards | 16 |  |
 | Base board: 5 pcs | 480 | 448 × 50 mm, need 1 |
 | JLCPCB shipping to Taiwan | 384 |  |
-| Acrylic tube: 1 × 2 m, cut into 22 pieces | 796 | need 8; cutting fee and delivery are guesses |
+| Acrylic tube: 2 × 35 cm, sawn into 8 pieces | 280 | need 8, no spares; you cut them; delivery is a guess |
 | Clear 2 mm acrylic sheet (panels, tops) | 234 | 0.29 m² |
 | Black 2 mm acrylic sheet (masks, combs) | 29 |  |
 | ESP32-C3 SuperMini × 1 | 100 |  |
 | Level shifter, resistor, capacitors, button | 20 |  |
 | Sockets and pin headers | 43 | 8 of each |
 | M3 × 20 screws, rubber feet | 34 | 12 screws |
-| **Total** | **2,818** | US$88 |
+| **Total** | **2,302** | US$72 |
 
 **JLCPCB solders the LEDs**
 
@@ -48,14 +48,14 @@ boards joined by tabs counts as a normal order.
 | LEDs + capacitors fitted on 12 of them | 758 | 132 LEDs, 576 solder joints done for you |
 | Base board: 5 pcs | 480 | 448 × 50 mm, need 1 |
 | JLCPCB shipping to Taiwan | 384 |  |
-| Acrylic tube: 1 × 2 m, cut into 22 pieces | 796 | need 8; cutting fee and delivery are guesses |
+| Acrylic tube: 2 × 35 cm, sawn into 8 pieces | 280 | need 8, no spares; you cut them; delivery is a guess |
 | Clear 2 mm acrylic sheet (panels, tops) | 234 | 0.29 m² |
 | Black 2 mm acrylic sheet (masks, combs) | 29 |  |
 | ESP32-C3 SuperMini × 1 | 100 |  |
 | Level shifter, resistor, capacitors, button | 20 |  |
 | Sockets and pin headers | 43 | 8 of each |
 | M3 × 20 screws, rubber feet | 34 | 12 screws |
-| **Total** | **3,198** | US$100 |
+| **Total** | **2,682** | US$84 |
 
 ## Ten meters
 
@@ -69,14 +69,14 @@ boards joined by tabs counts as a normal order.
 | Base board: 10 pcs | 896 | 448 × 50 mm, need 10 |
 | JLCPCB shipping to Taiwan | 704 |  |
 | Import tax on that parcel (5 %) | 109 | parcels above NT$2,000 |
-| Acrylic tube: 4 × 2 m, cut into 88 pieces | 2,714 | need 80; cutting fee and delivery are guesses |
+| Acrylic tube: 20 × 35 cm, sawn into 80 pieces | 2,300 | need 80, no spares; you cut them; delivery is a guess |
 | Clear 2 mm acrylic sheet (panels, tops) | 2,343 | 2.93 m² |
 | Black 2 mm acrylic sheet (masks, combs) | 295 |  |
 | ESP32-C3 SuperMini × 10 | 1,000 |  |
 | Level shifter, resistor, capacitors, button | 200 |  |
 | Sockets and pin headers | 430 | 80 of each |
 | M3 × 20 screws, rubber feet | 340 | 120 screws |
-| **Total** | **12,185** | US$381 = NT$1,219 per meter |
+| **Total** | **11,771** | US$368 = NT$1,177 per meter |
 
 **JLCPCB solders the LEDs**
 
@@ -87,14 +87,14 @@ boards joined by tabs counts as a normal order.
 | Base board: 10 pcs | 896 | 448 × 50 mm, need 10 |
 | JLCPCB shipping to Taiwan | 704 |  |
 | Import tax on that parcel (5 %) | 295 | parcels above NT$2,000 |
-| Acrylic tube: 4 × 2 m, cut into 88 pieces | 2,714 | need 80; cutting fee and delivery are guesses |
+| Acrylic tube: 20 × 35 cm, sawn into 80 pieces | 2,300 | need 80, no spares; you cut them; delivery is a guess |
 | Clear 2 mm acrylic sheet (panels, tops) | 2,343 | 2.93 m² |
 | Black 2 mm acrylic sheet (masks, combs) | 295 |  |
 | ESP32-C3 SuperMini × 10 | 1,000 |  |
 | Level shifter, resistor, capacitors, button | 200 |  |
 | Sockets and pin headers | 430 | 80 of each |
 | M3 × 20 screws, rubber feet | 340 | 120 screws |
-| **Total** | **13,514** | US$422 = NT$1,351 per meter |
+| **Total** | **13,100** | US$409 = NT$1,310 per meter |
 
 At ten meters, factory soldering costs about NT$130 more per
 meter and saves 3,520 hand solder joints, so it is the sensible choice. You still solder the
